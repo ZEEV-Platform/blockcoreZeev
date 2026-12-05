@@ -4,7 +4,60 @@
 
 ZEEV is a blockchain network built on the Blockcore framework, implementing a proof-of-work consensus mechanism with specific parameters tailored for the ZEEV ecosystem. This repository contains the core network implementation and comprehensive testing and benchmarking tools.
 
+---
+
+## 🛡️ Post-Quantum Cryptography — Quantum Resistant by Design
+
+> **ZEEV is a quantum-resistant blockchain.** Unlike legacy chains that rely on classical elliptic-curve cryptography (vulnerable to Shor's algorithm on a future quantum computer), ZEEV uses the **Falcon** post-quantum signature scheme as its **sole transaction signing algorithm** — not as an add-on, but as the foundation.
+
+Falcon is a **NIST-standardized** post-quantum digital signature scheme (**FIPS 206**), based on lattice mathematics (NTRU) and Fast-Fourier Transform. It is resistant to both classical and quantum attacks, including Shor's algorithm and quantum Fourier sampling.
+
+| Parameter | Falcon-512 |
+|-----------|-----------|
+| Security level | NIST Level 1 (equivalent to AES-128) |
+| Public key size | 897 bytes |
+| Signature size | 690 bytes |
+| Secret key size | 1281 bytes |
+| OID | `1.3.9999.3.1` |
+
+**Why this matters:** When a sufficiently powerful quantum computer becomes available, it will be able to break ECDSA, Ed25519, and other classical signature schemes used by Bitcoin and most blockchains. ZEEV is already protected — every transaction is signed with Falcon, which is provably resistant to quantum attacks.
+
+---
+
 ## Key Features
+
+### Cryptographic Algorithms
+
+#### Digital Signatures
+| Algorithm | Type | Quantum Resistant | Usage |
+|-----------|------|:-:|-------|
+| **Falcon-512** | Lattice-based (NTRU + FFT) | ✅ **Yes** | All ZEEV transaction signing and verification |
+
+#### Hash Functions
+| Algorithm | Output | Usage |
+|-----------|--------|-------|
+| **Blake2B-256** | 256-bit | Block hashing, transaction IDs, merkle trees, witness commitments |
+| **Blake2B-512** | 512-bit | Proof-of-Work handshake (combined hash) |
+| **Blake2B-160** | 160-bit | Address generation (Hash160 = SHA3-256 → Blake2B-160) |
+| **SHA3-256** | 256-bit | Proof-of-Work handshake, double-hash (Hash256), Hash160 input |
+| **SHA3-512** | 512-bit | BIP39 mnemonic seed derivation (HMAC-SHA3-512 + PBKDF2) |
+| **SHAKE256** | XOF | Falcon signature key generation and randomization |
+
+> **Note:** All SHA-3 variants (224, 256, 384, 512) are available as script opcodes (`OP_SHA3224`, `OP_SHA3256`, `OP_SHA3384`, `OP_SHA3512`) for use in ZEEV transaction scripts. ZEEV does **not** use SHA-2 (SHA256/SHA512) — the entire codebase uses SHA-3 (Keccak) exclusively.
+
+#### Symmetric Encryption & Key Derivation
+| Algorithm | Parameters | Usage |
+|-----------|-----------|-------|
+| **ChaCha20-Poly1305** | 256-bit key, 96-bit nonce, 128-bit tag | AEAD encryption for encrypted private keys (BIP38) |
+| **Argon2id** | 256-bit output, 6 threads, 256 MB memory, 5 iterations | Password-based key derivation for encrypted secrets |
+
+#### Proof-of-Work Hash (HandShake)
+The ZEEV PoW hash combines multiple algorithms for enhanced security:
+```
+pad = prevBlock XOR treeRoot
+PoW Hash = Blake2B-256( Blake2B-512(data) ‖ pad32 ‖ SHA3-256(data ‖ pad8) )
+```
+This multi-algorithm approach provides additional resistance against single-algorithm weaknesses.
 
 ### Network Specifications
 
@@ -12,11 +65,11 @@ ZEEV is a blockchain network built on the Blockcore framework, implementing a pr
 - **Consensus Algorithm**: Proof of Work (PoW)
 - **Block Time**: 20 seconds
 - **Block Size**: 2 MB maximum
-- **Block Reward**: 20 ZEEV
+- **Block Reward**: 16 ZEEV
 - **Maximum Supply**: 1,013,000,000 ZEEV
-- **Subsidy Decrease**: 0.05 ZEEV per subsidy decrease (every quarter)
+- **Subsidy Decrease**: 0.05 ZEEV per subsidy decrease (~2 months)
 - **Subsidy Interval**: 262980 blocks
-- **Target Difficulty Time**: 48 minutes (144 blocks)
+- **Target Difficulty Time**: 20 minutes (60 blocks)
 
 ### Network Parameters
 
@@ -41,13 +94,13 @@ ZEEV is a blockchain network built on the Blockcore framework, implementing a pr
 ### Block and Transaction Specifications
 
 - **Maximum Block Size**: 2 MB
-- **Maximum Block Weigh**: 8 MB
+- **Maximum Block Weight**: 8 MB
 - **Maximum Transaction Weight**: 0.8 MB
 - **Minimum Transaction Fee Rate**: 200 planck
 - **Maximum Transaction Fee**: 100,000,000 planck (1 ZEEV)
 - **Minimum Relay Fee Rate**: 200 planck
 - **Minimum Block Fee Rate**: 200 planck
-- **Theoretical Max TPS**: ~62.5 TPS (based on 2MB blocks, 20s block time, ~1680 bytes per transaction)
+- **Theoretical Max TPS**: ~60 TPS (based on 2MB blocks, 20s block time, ~1680 bytes per transaction with Falcon signatures)
 
 ### Address Formats
 
@@ -83,9 +136,10 @@ ZEEV is a blockchain network built on the Blockcore framework, implementing a pr
 #### 2. Consensus Features
 - **BIP34**: Height in coinbase (active from genesis)
 - **BIP65**: CHECKLOCKTIMEVERIFY (active from genesis)
-- **BIP66**: Strict DER signatures (active from genesis)
+- **BIP66**: Strict signature validation (active from genesis)
 - **CSV**: CHECKSEQUENCEVERIFY (always active)
 - **Segwit**: Segregated Witness (always active)
+- **Post-Quantum Signatures**: Falcon-512 lattice-based signatures for all transactions
 
 ## Testing and Benchmarking Suite
 
@@ -157,7 +211,7 @@ dotnet run compare
 
 ### Prerequisites
 
-- .NET 8.0 SDK or later
+- .NET 11.0 SDK or later
 - Visual Studio 2022 or compatible IDE
 - Git for version control
 

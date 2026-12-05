@@ -9,7 +9,6 @@ using Blockcore.Networks;
 using Blockcore.Networks.ZEEV;
 using Microsoft.Extensions.Logging;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace TESTZEEVTPS
 {

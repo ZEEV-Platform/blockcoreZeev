@@ -38,7 +38,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
 
         private string dataFolder;
 
-        public FasterKV<Types.StoreKey, Types.StoreValue, Types.StoreInput, Types.StoreOutput, Types.StoreContext, Types.StoreFunctions> db;
+        public FasterKV<Types.StoreKey, Types.StoreValue> db;
         public IDevice log;
         public IDevice objLog;
 
@@ -68,8 +68,8 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         public void Initialize()
         {
             var logSize = 1L << 20;
-            this.log = Devices.CreateLogDevice(@$"{this.dataFolder}\Store-hlog.log", preallocateFile: false);
-            this.objLog = Devices.CreateLogDevice(@$"{this.dataFolder}\Store-hlog-obj.log", preallocateFile: false);
+            this.log = Devices.CreateLogDevice(Path.Combine(this.dataFolder, "Store-hlog.log"), preallocateFile: false);
+            this.objLog = Devices.CreateLogDevice(Path.Combine(this.dataFolder, "Store-hlog-obj.log"), preallocateFile: false);
 
             var logSettings = new LogSettings
             {
@@ -92,10 +92,8 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                 valueSerializer = () => new Types.StoreValueSerializer()
             };
 
-            this.db = new FasterKV
-                <Types.StoreKey, Types.StoreValue, Types.StoreInput, Types.StoreOutput, Types.StoreContext, Types.StoreFunctions>(
+            this.db = new FasterKV<Types.StoreKey, Types.StoreValue>(
                     logSize,
-                    new Types.StoreFunctions(),
                     logSettings,
                     chekcpoint,
                     serializer);
@@ -107,7 +105,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
 
             Block genesis = this.network.GetGenesis();
 
-            using (var session = this.db.NewSession())
+            using (var session = this.db.NewSession(new Types.StoreFunctions()))
             {
                 var wrapper = new Types.SessionWrapper { Session = session };
                 if (this.GetTipHash() == null)
@@ -125,7 +123,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         {
             Guid token = default(Guid);
 
-            this.db.TakeFullCheckpoint(out token);
+            this.db.TryInitiateFullCheckpoint(out token, CheckpointType.FoldOver);
             this.db.CompleteCheckpointAsync().GetAwaiter().GetResult();
 
             var indexCheckpointDir = new DirectoryInfo($"{this.dataFolder}/checkpoints/cpr-checkpoints");
@@ -170,7 +168,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         {
             HashHeightPair tipHash;
 
-            var session = this.db.NewSession();
+            var session = this.db.NewSession(new Types.StoreFunctions());
 
             using (session)
             {
@@ -190,7 +188,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                 Types.StoreContext context = new Types.StoreContext();
                 var blkStatus = session.Session.Read(ref lastblockKey, ref input, ref output, context, 1); // TODO: use height a serial number?
 
-                if (blkStatus == Status.OK)
+                if (blkStatus.Found)
                 {
                     this.blockHash = new HashHeightPair();
                     this.blockHash.FromBytes(output.value.value);
@@ -208,7 +206,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
             var lastBlockvalue = new Types.StoreValue { value = nextBlockHash.ToBytes() };
             Types.StoreContext context = new Types.StoreContext();
             var blkStatus = session.Session.Upsert(ref lastblockKey, ref lastBlockvalue, context, 1); // TODO: use height a serial number?
-            if (blkStatus != Status.OK)
+            if (blkStatus.IsFaulted)
             {
                 throw new Exception();
             }
@@ -217,7 +215,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         public FetchCoinsResponse FetchCoins(OutPoint[] utxos)
         {
             FetchCoinsResponse res = new FetchCoinsResponse();
-            using (var session = this.db.NewSession())
+            using (var session = this.db.NewSession(new Types.StoreFunctions()))
             {
                 using (new StopwatchDisposable(o => this.performanceCounter.AddQueryTime(o)))
                 {
@@ -234,13 +232,13 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                         readKey.key = outPoint.ToBytes();
                         var addStatus = session.Read(ref readKey, ref input, ref output, context, 1);
 
-                        if (addStatus == Status.PENDING)
+                        if (addStatus.IsPending)
                         {
                             session.CompletePending(true);
                             context.FinalizeRead(ref addStatus, ref output);
                         }
 
-                        Coins outputs = addStatus == Status.OK ? this.dataStoreSerializer.Deserialize<Coins>(output.value.value) : null;
+                        Coins outputs = addStatus.Found ? this.dataStoreSerializer.Deserialize<Coins>(output.value.value) : null;
 
                         this.logger.LogDebug("Outputs for '{0}' were {1}.", outPoint, outputs == null ? "NOT loaded" : "loaded");
 
@@ -256,7 +254,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         {
             int insertedEntities = 0;
 
-            using (var session = this.db.NewSession())
+            using (var session = this.db.NewSession(new Types.StoreFunctions()))
             {
                 using (new StopwatchDisposable(o => this.performanceCounter.AddInsertTime(o)))
                 {
@@ -283,7 +281,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                             Types.StoreContext context = new Types.StoreContext();
                             var deleteStatus = session.Delete(ref deteletKey, context, 1);
 
-                            if (deleteStatus != Status.OK)
+                            if (deleteStatus.IsFaulted)
                                 throw new Exception();
                         }
                         else
@@ -304,7 +302,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                         Types.StoreContext context2 = new Types.StoreContext();
                         var addStatus = session.Upsert(ref upsertKey, ref upsertValue, context2, 1);
 
-                        if (addStatus != Status.OK)
+                        if (addStatus.IsFaulted)
                             throw new Exception();
                     }
 
@@ -321,7 +319,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                             Types.StoreContext context2 = new Types.StoreContext();
                             var addStatus = session.Upsert(ref upsertKey, ref upsertValue, context2, 1);
 
-                            if (addStatus != Status.OK)
+                            if (addStatus.IsFaulted)
                                 throw new Exception();
                         }
                     }
@@ -337,7 +335,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         public HashHeightPair Rewind()
         {
             HashHeightPair res = null;
-            using (var session = this.db.NewSession())
+            using (var session = this.db.NewSession(new Types.StoreFunctions()))
             {
                 var wrapper = new Types.SessionWrapper { Session = session };
 
@@ -349,13 +347,13 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                 var readKey = new Types.StoreKey { tableType = "Rewind", key = BitConverter.GetBytes(current.Height) };
                 var addStatus = session.Read(ref readKey, ref input1, ref output1, context, 1);
 
-                if (addStatus == Status.PENDING)
+                if (addStatus.IsPending)
                 {
                     session.CompletePending(true);
                     context.FinalizeRead(ref addStatus, ref output1);
                 }
 
-                if (addStatus != Status.OK)
+                if (!addStatus.Found)
                 {
                     throw new InvalidOperationException($"No rewind data found for block `{current}`");
                 }
@@ -364,7 +362,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                 Types.StoreContext contextDel = new Types.StoreContext();
                 var deleteStatus = session.Delete(ref readKey, contextDel, 1);
 
-                if (deleteStatus != Status.OK)
+                if (deleteStatus.IsFaulted)
                     throw new Exception();
 
                 var rewindData = this.dataStoreSerializer.Deserialize<RewindData>(output1.value.value);
@@ -378,7 +376,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                     contextDel = new Types.StoreContext();
                     deleteStatus = session.Delete(ref readKey, contextDel, 1);
 
-                    if (deleteStatus != Status.OK)
+                    if (deleteStatus.IsFaulted)
                         throw new Exception();
                 }
 
@@ -391,7 +389,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                     Types.StoreContext context2 = new Types.StoreContext();
                     addStatus = session.Upsert(ref upsertKey, ref upsertValue, context2, 1);
 
-                    if (addStatus != Status.OK)
+                    if (addStatus.IsFaulted)
                         throw new Exception();
                 }
 
@@ -439,7 +437,7 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
         {
             public class SessionWrapper
             {
-                public ClientSession<Types.StoreKey, Types.StoreValue, Types.StoreInput, Types.StoreOutput, Types.StoreContext, Types.StoreFunctions> Session { get; set; }
+                public ClientSession<Types.StoreKey, Types.StoreValue, Types.StoreInput, Types.StoreOutput, Types.StoreContext, IFunctions<Types.StoreKey, Types.StoreValue, Types.StoreInput, Types.StoreOutput, Types.StoreContext>> Session { get; set; }
             }
 
             public class StoreKey : IFasterEqualityComparer<StoreKey>
@@ -469,8 +467,9 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
 
             public class StoreKeySerializer : BinaryObjectSerializer<StoreKey>
             {
-                public override void Deserialize(ref StoreKey obj)
+                public override void Deserialize(out StoreKey obj)
                 {
+                    obj = new StoreKey();
                     var bytesr = new byte[4];
                     this.reader.Read(bytesr, 0, 4);
                     var sizet = BitConverter.ToInt32(bytesr);
@@ -509,8 +508,9 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
 
             public class StoreValueSerializer : BinaryObjectSerializer<StoreValue>
             {
-                public override void Deserialize(ref StoreValue obj)
+                public override void Deserialize(out StoreValue obj)
                 {
+                    obj = new StoreValue();
                     var bytesr = new byte[4];
                     this.reader.Read(bytesr, 0, 4);
                     int size = BitConverter.ToInt32(bytesr);
@@ -555,51 +555,38 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
 
             public class StoreFunctions : IFunctions<StoreKey, StoreValue, StoreInput, StoreOutput, StoreContext>
             {
-                public void RMWCompletionCallback(ref StoreKey key, ref StoreInput input, StoreContext ctx, Status status)
-                {
-                }
-
-                public void ReadCompletionCallback(ref StoreKey key, ref StoreInput input, ref StoreOutput output, StoreContext ctx, Status status)
+                public void ReadCompletionCallback(ref StoreKey key, ref StoreInput input, ref StoreOutput output, StoreContext ctx, Status status, RecordMetadata recordMetadata)
                 {
                     ctx.Populate(ref status, ref output);
                 }
 
-                public void UpsertCompletionCallback(ref StoreKey key, ref StoreValue value, StoreContext ctx)
+                public void RMWCompletionCallback(ref StoreKey key, ref StoreInput input, ref StoreOutput output, StoreContext ctx, Status status, RecordMetadata recordMetadata)
                 {
                 }
 
-                public void DeleteCompletionCallback(ref StoreKey key, StoreContext ctx)
+                public bool SingleReader(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput dst, ref ReadInfo readInfo)
                 {
-                }
-
-                public void CopyUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue oldValue, ref StoreValue newValue)
-                {
-                }
-
-                public void InitialUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value)
-                {
-                }
-
-                public bool InPlaceUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value)
-                {
-                    if (value.value.Length < input.value.Length)
-                        return false;
-
-                    value.value = input.value;
+                    dst.value = value;
                     return true;
                 }
 
-                public void SingleReader(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput dst)
+                public bool ConcurrentReader(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput dst, ref ReadInfo readInfo)
                 {
                     dst.value = value;
+                    return true;
                 }
 
-                public void ConcurrentReader(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput dst)
+                public bool SingleWriter(ref StoreKey key, ref StoreInput input, ref StoreValue src, ref StoreValue dst, ref StoreOutput output, ref UpsertInfo upsertInfo, WriteReason reason)
                 {
-                    dst.value = value;
+                    dst = src;
+                    return true;
                 }
 
-                public bool ConcurrentWriter(ref StoreKey key, ref StoreValue src, ref StoreValue dst)
+                public void PostSingleWriter(ref StoreKey key, ref StoreInput input, ref StoreValue src, ref StoreValue dst, ref StoreOutput output, ref UpsertInfo upsertInfo, WriteReason reason)
+                {
+                }
+
+                public bool ConcurrentWriter(ref StoreKey key, ref StoreInput input, ref StoreValue src, ref StoreValue dst, ref StoreOutput output, ref UpsertInfo upsertInfo)
                 {
                     if (src == null)
                         return false;
@@ -611,13 +598,81 @@ namespace Blockcore.Features.Consensus.CoinViews.Coindb
                     return true;
                 }
 
-                public void CheckpointCompletionCallback(string sessionId, CommitPoint commitPoint)
+                public bool NeedInitialUpdate(ref StoreKey key, ref StoreInput input, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                    return true;
+                }
+
+                public bool InitialUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                    value.value = input.value;
+                    return true;
+                }
+
+                public void PostInitialUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput output, ref RMWInfo rmwInfo)
                 {
                 }
 
-                public void SingleWriter(ref StoreKey key, ref StoreValue src, ref StoreValue dst)
+                public bool NeedCopyUpdate(ref StoreKey key, ref StoreInput input, ref StoreValue oldValue, ref StoreOutput output, ref RMWInfo rmwInfo)
                 {
-                    dst = src;
+                    return true;
+                }
+
+                public bool CopyUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue oldValue, ref StoreValue newValue, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                    newValue.value = input.value;
+                    return true;
+                }
+
+                public void PostCopyUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue oldValue, ref StoreValue newValue, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                }
+
+                public bool InPlaceUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                    if (value.value.Length < input.value.Length)
+                        return false;
+
+                    value.value = input.value;
+                    return true;
+                }
+
+                public bool SingleDeleter(ref StoreKey key, ref StoreValue value, ref DeleteInfo deleteInfo)
+                {
+                    return true;
+                }
+
+                public void PostSingleDeleter(ref StoreKey key, ref DeleteInfo deleteInfo)
+                {
+                }
+
+                public bool ConcurrentDeleter(ref StoreKey key, ref StoreValue value, ref DeleteInfo deleteInfo)
+                {
+                    return true;
+                }
+
+                public void DisposeSingleWriter(ref StoreKey key, ref StoreInput input, ref StoreValue src, ref StoreValue dst, ref StoreOutput output, ref UpsertInfo upsertInfo, WriteReason reason)
+                {
+                }
+
+                public void DisposeCopyUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue oldValue, ref StoreValue newValue, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                }
+
+                public void DisposeInitialUpdater(ref StoreKey key, ref StoreInput input, ref StoreValue value, ref StoreOutput output, ref RMWInfo rmwInfo)
+                {
+                }
+
+                public void DisposeSingleDeleter(ref StoreKey key, ref StoreValue value, ref DeleteInfo deleteInfo)
+                {
+                }
+
+                public void DisposeDeserializedFromDisk(ref StoreKey key, ref StoreValue value)
+                {
+                }
+
+                public void CheckpointCompletionCallback(int sessionId, string sessionName, CommitPoint commitPoint)
+                {
                 }
             }
         }
