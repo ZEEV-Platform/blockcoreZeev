@@ -1,110 +1,211 @@
-Contributing to Blockcore
-=========================
+# Contributing to ZEEV
 
-The Blockcore team maintains a few guidelines, which are provided below. Many of these are straightforward.  
-For any questions a Blockcore team member will be happy to explain more.
+Thank you for your interest in contributing to ZEEV! This guide will help you get started with the contribution process.
 
-We try to follow the [.Net core](https://github.com/dotnet/coreclr/blob/master/Documentation/project-docs/contributing.md) guidlines.
+## Ways to Contribute
 
-Contribution Guidelines
-=======================
+- **Code** — Fix bugs, add features, improve performance
+- **Testing** — Write tests, find bugs, verify fixes
+- **Documentation** — Improve docs, fix typos, add examples
+- **Review** — Review pull requests, provide feedback
+- **Community** — Help others, answer questions, spread the word
 
-- [Copyright](#copyright) describes the licensing practices for the project.
-- [General Contribution Guidance](#general-contribution-guidance) describes general contribution guidance, including more subjective stylistic guidelines.
+## Getting Started
 
-General Contribution Guidance
-=============================
+### 1. Fork the Repository
 
-There are several issues to keep in mind when making a change.
+Fork the ZEEV repository on GitHub and clone your fork:
 
-Adding Features
----------------
-Before Adding new features please discuss that on public channels first (issue/slack).  
-Don't start coding before we have a clear design and direction.
-It's preferred to make small incremental commits (unless its impossible) and not a massive all in commit. 
-Unit tests are a MUST! If the method you modify does not have any tests yet try to add them! We haven't written tests for all code due to delivery pressure but the goal is to have everything covered by tests.
+```bash
+git clone https://github.com/YOUR_USERNAME/blockcorezeevsecurity.git
+cd blockcorezeevsecurity
+git remote add upstream https://github.com/blockcorezeevsecurity/blockcorezeevsecurity.git
+```
 
-Adding Unit Tests
------------------
-Test contributions are more than welcome!
-Pick a class that does not have any tests and start testing it.
-Have a look at our [testing guidelines](https://github.com/block-core/blockcore/blob/master/Documentation/testing-guidelines.md)
-Use other tests for reference.
+### 2. Create a Branch
 
-Typos and small changes
------------------------
-Typos are embarrassing! We will accept most PRs that fix typos. In order to make it easier to review your PR, please focus on a given component with your fixes or on one type of typo across the entire repository. If it's going to take >30 mins to review your PR, then we will probably ask you to chunk it up.
+Create a feature branch for your changes:
 
-Commit Messages
----------------
+```bash
+git checkout -b feature/your-feature-name
+```
 
-Please format commit messages as follows (based on this [excellent post](http://tbaggery.com/2008/04/19/a-note-about-git-commit-messages.html)):
+### 3. Make Changes
+
+Follow our [Coding Style](./coding-style.md) guidelines when writing code.
+
+### 4. Write Tests
+
+All new code should include tests. See [Testing Guidelines](./testing-guidelines.md).
+
+### 5. Run Tests
+
+Make sure all tests pass:
+
+```bash
+cd src
+dotnet test
+```
+
+### 6. Commit Changes
+
+Write clear, descriptive commit messages:
 
 ```
 Summarize change in 50 characters or less
 
-Provide more detail after the first line. Leave one blank line below the
-summary and wrap all lines at 72 characters or less.
+Provide more detail after the first line. Leave one blank line below
+the summary and wrap all lines at 72 characters or less.
 
-If the change fixes an issue, leave another blank line after the final
-paragraph and indicate which issue is fixed in the specific format
-below.
+If the change fixes an issue, indicate which issue:
 
 Fix #42
 ```
 
-Also do your best to factor commits appropriately, i.e not too large with unrelated
-things in the same commit, and not too small with the same small change applied N
-times in N different commits. If there was some accidental reformatting or whitespace
-changes during the course of your commits, please rebase them away before submitting
-the PR.
+### 7. Push and Create PR
 
-DOs and DON'Ts
---------------
+```bash
+git push origin feature/your-feature-name
+```
 
-* **DO** follow our [coding style](./coding-style.md)
-* **DO** follow our [code commenting policy and guidelines](./commenting-policy.md)
-* **DO** give priority to the current style of the project or file you're changing even if it diverges from the general guidelines.
-* **DO** include tests when adding new features. When fixing bugs, start with
-  adding a test that highlights how the current behavior is broken.
-* **DO** keep the discussions focused. When a new or related topic comes up
-  it's often better to create new issue than to side track the discussion.
-* **DO** blog and tweet (or whatever) about your contributions, frequently!
-* **DO** favour fixing merge conflicts using `git rebase` over `git merge`.
+Then create a Pull Request on GitHub.
 
-* **DO NOT** send PRs for style changes. 
-* **DON'T** surprise us with big pull requests. Instead, file an issue and start
-  a discussion so we can agree on a direction before you invest a large amount
-  of time.
-* **DON'T** commit code that you didn't write. If you find code that you think is a good fit to add to .NET Core, file an issue and start a discussion before proceeding.
-* **DON'T** submit PRs that alter licensing related files or headers. If you believe there's a problem with them, file an issue and we'll be happy to discuss it.
+## Contribution Guidelines
 
-Copyright
-=========
+### Before You Start
 
-Source License
---------------
+- **Check existing issues** — Someone may already be working on it
+- **Discuss big changes** — Open an issue first for significant changes
+- **Start small** — Begin with small, focused contributions
 
-The Blockcore licenses can be found under the [HERE](https://github.com/block-core/Blockcore/blob/master/LICENSE) project.
+### Code Quality
 
-Copying Files from Other Projects
----------------------------------
+- **Follow coding style** — See [Coding Style](./coding-style.md)
+- **Write tests** — All new code should have tests
+- **Document public API** — Use XML comments for public methods
+- **Keep it simple** — Prefer clear, straightforward solutions
 
-The following rules must be followed for PRs that include files from another project:
+### Pull Request Process
 
-- The license of the file is [permissive](https://en.wikipedia.org/wiki/Permissive_free_software_licence).
-- The license of the file is left in-tact.
-- The contribution is correctly attributed in the [3rd party notices](../../THIRD-PARTY-NOTICES) file in the repository, as needed.
+1. **One PR per feature** — Don't mix unrelated changes
+2. **Keep it focused** — Each PR should address one issue or feature
+3. **Update documentation** — If you change behavior, update docs
+4. **Be responsive** — Address review feedback promptly
 
-Porting Files from Other Projects
----------------------------------
+### What We Look For
 
-There are many good algorithms implemented in other languages that would benefit the Blockcore project. The rules for porting a Java file to C# , for example, are the same as would be used for copying the same file, as described above.
+- ✅ Clean, readable code
+- ✅ Comprehensive tests
+- ✅ Clear commit messages
+- ✅ Updated documentation
+- ✅ No breaking changes (unless discussed)
+- ✅ Follows existing patterns
 
-Contributing
-------------
+### What to Avoid
 
-By contributing to this repository, you agree to license your work under the 
-[Blockcore](https://github.com/block-core/blockcore/blob/master/LICENSE) license unless specified otherwise at 
-the top of the file itself. Any work contributed where you are not the original 
-author must contain its license header with the original author(s) and source.
+- ❌ Large, unfocused PRs
+- ❌ Code without tests
+- ❌ Style-only changes (unless fixing linting)
+- ❌ Changes to licensing headers
+- ❌ Committing secrets or credentials
+
+## Reporting Issues
+
+### Bug Reports
+
+When reporting bugs, include:
+
+- **Description** — What happened vs. what you expected
+- **Steps to reproduce** — How to trigger the bug
+- **Environment** — OS, .NET version, ZEEV version
+- **Logs** — Relevant log output
+- **Screenshots** — If applicable
+
+### Feature Requests
+
+When requesting features:
+
+- **Describe the problem** — What problem does this solve?
+- **Proposed solution** — How do you envision it working?
+- **Alternatives** — Other approaches you considered
+- **Context** — Why is this important?
+
+## Code Review
+
+### For Authors
+
+- **Self-review first** — Review your own changes before requesting review
+- **Respond to feedback** — Address all review comments
+- **Be open to suggestions** — Reviewers may have different perspectives
+
+### For Reviewers
+
+- **Be constructive** — Focus on the code, not the person
+- **Explain your reasoning** — Help authors understand your feedback
+- **Acknowledge good work** — Positive feedback matters too
+
+## Development Setup
+
+### Prerequisites
+
+- .NET 11.0 SDK
+- Git
+- Visual Studio 2022 or compatible IDE
+
+### Building
+
+```bash
+cd src
+dotnet restore Blockcore.sln
+dotnet build Blockcore.sln
+```
+
+### Running Tests
+
+```bash
+# All tests
+dotnet test
+
+# Unit tests only
+dotnet test --filter "FullyQualifiedName!~IntegrationTests"
+
+# Integration tests only
+dotnet test --filter "FullyQualifiedName~IntegrationTests"
+```
+
+## Community
+
+### Communication
+
+- **GitHub Issues** — Bug reports and feature requests
+- **GitHub Discussions** — General questions and ideas
+- **Pull Requests** — Code review and discussion
+
+### Code of Conduct
+
+- Be respectful and inclusive
+- Focus on what's best for the community
+- Accept constructive criticism gracefully
+- Show empathy towards others
+
+## License
+
+By contributing to ZEEV, you agree that your contributions will be licensed under the [MIT License](../LICENSE).
+
+## Questions?
+
+If you have questions about contributing:
+
+1. Check existing documentation
+2. Search existing issues and discussions
+3. Open a new issue with your question
+
+## Thank You!
+
+Every contribution matters. Whether it's a typo fix or a major feature, your help makes ZEEV better for everyone.
+
+## Related Documentation
+
+- [Coding Style](./coding-style.md) — Code formatting and conventions
+- [Testing Guidelines](./testing-guidelines.md) — How to write tests
+- [Getting Started](./getting-started.md) — Build and run instructions
