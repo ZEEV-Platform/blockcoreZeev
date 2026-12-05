@@ -1,88 +1,164 @@
+# Getting Started with ZEEV
 
-
-# Getting started - Building and running a Stratis Full Node 
-
----------------
-
-## Supported Platforms
-
-* <b>Windows</b> - works from Windows 7 and later, on both x86 and x64 architecture. Most of the development and testing is happening here.
-* <b>Linux</b> - works and Ubuntu 14.04 and later (x64). It's been known to run on some other distros so your mileage may vary.
-* <b>MacOS</b> - works from OSX 10.12 and later. 
+This guide will help you build, run, and interact with the ZEEV blockchain node.
 
 ## Prerequisites
 
-To install and run the node, you need
-* [.NET Core 2.1](https://www.microsoft.com/net/download/core)
-* [Git](https://git-scm.com/)
+### Required Software
 
-## Build instructions
+- **.NET 11.0 SDK** or later — [Download here](https://dotnet.microsoft.com/download)
+- **Git** — [Download here](https://git-scm.com/)
+- **Visual Studio 2022** (optional) — or any compatible IDE (VS Code, Rider)
 
-### Get the repository and its dependencies
+### Supported Platforms
+
+| Platform | Architecture | Status |
+|----------|-------------|--------|
+| Windows | x64 | ✅ Fully supported |
+| Linux | x64 | ✅ Fully supported |
+| macOS | x64/ARM64 | ✅ Supported |
+
+## Building from Source
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/blockcorezeevsecurity/blockcorezeevsecurity.git
+cd blockcorezeevsecurity
+```
+
+### 2. Restore Dependencies
+
+```bash
+cd src
+dotnet restore Blockcore.sln
+```
+
+### 3. Build the Solution
+
+```bash
+dotnet build Blockcore.sln --configuration Release
+```
+
+### 4. Run the Node
+
+```bash
+cd Node/Blockcore.Node
+dotnet run --configuration Release -- --chain=ZEEV
+```
+
+#### Command Line Options
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--chain=ZEEV` | Network to connect to | ZEEV |
+| `--testnet` | Connect to testnet | false |
+| `--server` | Enable RPC server | false |
+| `--rpcport=<port>` | RPC server port | 31350 |
+| `--apiport=<port>` | REST API port | 30566 |
+| `--port=<port>` | P2P network port | 4927 |
+| `--datadir=<path>` | Data directory path | ~/.blockcore/zeev |
+
+### Example: Running with Custom Data Directory
+
+```bash
+dotnet run --configuration Release -- --chain=ZEEV --datadir=/data/zeev --server --rpcport=31350
+```
+
+## Running Tests
+
+### Unit Tests
+
+```bash
+cd src
+dotnet test --filter "FullyQualifiedName!~IntegrationTests"
+```
+
+### Integration Tests
+
+```bash
+cd src
+dotnet test --filter "FullyQualifiedName~IntegrationTests"
+```
+
+### All Tests
+
+```bash
+cd src
+dotnet test
+```
+
+## Project Structure
 
 ```
-git clone https://github.com/stratisproject/StratisBitcoinFullNode.git  
-cd StratisBitcoinFullNode/src
+blockcorezeevsecurity/
+├── Documentation/           # This documentation
+├── src/
+│   ├── Blockcore.sln        # Solution file
+│   ├── Blockcore/           # Core blockchain library
+│   ├── Networks/
+│   │   └── Blockcore.Networks.ZEEV/  # ZEEV network definition
+│   ├── Features/            # Feature modules
+│   │   ├── Blockcore.Features.Consensus/
+│   │   ├── Blockcore.Features.Wallet/
+│   │   ├── Blockcore.Features.Miner/
+│   │   └── ...
+│   ├── Node/
+│   │   └── Blockcore.Node/  # Node executable
+│   ├── TESTZEEV/            # ZEEV-specific tests
+│   ├── TESTZEEVTPS/         # TPS benchmarking
+│   ├── TESTFalcon/          # Falcon cryptography tests
+│   └── TESTHandshake/       # PoW HandShake tests
+├── .github/workflows/       # CI/CD pipelines
+├── README.md
+├── CHANGELOG.md
+└── LICENSE
 ```
 
-### Build and run the code
-With this node, you can connect to either the Stratis network or the Bitcoin network, either on MainNet or TestNet.
-So you have 4 options:
+## Data Directory
 
-1. To run a <b>Stratis</b> node on <b>MainNet</b>, do
+When you run the node for the first time, it creates a data directory:
+
+| Platform | Default Path |
+|----------|-------------|
+| Windows | `%APPDATA%\Blockcore\zeev` |
+| Linux | `~/.blockcore/zeev` |
+| macOS | `~/.blockcore/zeev` |
+
+### Data Directory Contents
+
 ```
-cd Stratis.StratisD
-dotnet run
-```  
-
-2. To run a <b>Stratis</b>  node on <b>TestNet</b>, do
+zeev/
+├── blocks/          # Downloaded block data
+├── chain/           # Chain state (UTXO set, etc.)
+├── coins/           # Coin database (FASTER KV store)
+├── log/             # Log files
+├── wallet/          # Wallet files
+└── node.config      # Configuration file
 ```
-cd Stratis.StratisD
-dotnet run -testnet
-```  
 
-3. To run a <b>Bitcoin</b> node on <b>MainNet</b>, do
+## Configuration File
+
+You can create a `node.config` file in the data directory:
+
+```ini
+# Network settings
+server=1
+rpcport=31350
+apiport=30566
+
+# Mining settings
+mine=1
+mine.address=<your_zeev_address>
+
+# Logging
+loglevel=Information
 ```
-cd Stratis.BitcoinD
-dotnet run
-```  
 
-4. To run a <b>Bitcoin</b> node on <b>TestNet</b>, do
-```
-cd Stratis.BitcoinD
-dotnet run -testnet
-```  
+## Next Steps
 
-### Advanced options
-
-You can get a list of command line arguments to pass to the node with the -help command line argument. For example:
-```
-cd Stratis.StratisD
-dotnet run -help
-```  
-
-### Script
-We have a nifty little script that can execute all the previous commands for you, including starting the node.  
-You just need to edit the file and specify whether you want to run a Stratis or a Bitcoin node, on MainNet or Testnet.  
-It's located [here](https://gist.github.com/bokobza/e68832f5d7d4102bcb33fcde8d9a72fb#file-build-and-run-a-stratis-node-ps1).
-
-### Faucet
-If you need testnet funds (TSTRAT) for testing there is a faucet located [here](https://faucet.stratisplatform.com/).
-
-Docker Containers
--------------------
-
-Two containers are available [here](https://hub.docker.com/u/stratisplatform/)
-
-- stratis-node: Run on the Bitcoin Main or Test networks
-- stratis-node-sim: Join our simulation network
-
-Swagger Endpoints
--------------------
-
-Once the node is running, a Swagger interface (web UI for testing an API) is available.
-
-* For Bitcoin: http://localhost:37220/swagger/
-* For Stratis: http://localhost:37221/swagger/
-* For Bitcoin Testnet: http://localhost:38220/swagger/
-* For Stratis Testnet: http://localhost:38221/swagger/
+- [Architecture Overview](./architecture.md) — Understand how ZEEV works
+- [Cryptography](./cryptography.md) — Learn about quantum-resistant cryptography
+- [Network Specification](./network-specification.md) — Consensus rules and parameters
+- [API Reference](./api-reference.md) — REST API documentation
+- [Contributing](./contributing.md) — How to contribute to ZEEV

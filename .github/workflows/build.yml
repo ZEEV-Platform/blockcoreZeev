@@ -4,8 +4,7 @@ on:
   push:
     branches:
       - master
-#  repository_dispatch:
-#    types: [build]
+      - main
   workflow_dispatch:
 
 jobs:
@@ -14,7 +13,7 @@ jobs:
 
     strategy:
       matrix:
-        os: [ windows-latest, ubuntu-latest, macos-latest ]
+        os: [ windows-latest, ubuntu-latest ]
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
@@ -25,47 +24,35 @@ jobs:
 
     steps:
 
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
       name: Checkout
 
     - name: Setup dotnet
-      uses: actions/setup-dotnet@v1
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: | 
-          8.0.x
+        dotnet-version: '11.0.x'
 
-    - name: Setup Node.js (16.x)
-      uses: actions/setup-node@v1
-      with:
-        node-version: 18
-
-    - name: Variables
+    - name: Get Version
+      id: version
+      shell: pwsh
       run: |
-        echo VERSION=$(npm run version --silent) >> $GITHUB_ENV
-      shell: bash
+        $content = Get-Content -Path "src/Directory.Build.props" -Raw
+        $version = [regex]::Match($content, '<Version>(.*?)</Version>').Groups[1].Value
+        echo "VERSION=$version" >> $env:GITHUB_ENV
+
+    - name: Restore
+      run: dotnet restore ${{env.SOLUTION_PATH}}
+
+    - name: Build
+      run: dotnet build --configuration ${{env.BUILD_CONFIGURATION}} --no-restore ${{env.SOLUTION_PATH}}
 
     - name: Unit Test
-      run: |
-        dotnet nuget locals all --clear
-        dotnet test -v=normal --filter "FullyQualifiedName!~IntegrationTests&Unstable!=True" -c ${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_PATH}}
+      run: dotnet test -v=normal --no-build --filter "FullyQualifiedName!~IntegrationTests&Unstable!=True" -c ${{env.BUILD_CONFIGURATION}} ${{env.SOLUTION_PATH}}
 
     - name: Nuget Pack
-      run: dotnet pack --configuration ${{env.BUILD_CONFIGURATION}} --output "${{github.workspace}}/package/" ${{env.SOLUTION_PATH}}
+      run: dotnet pack --configuration ${{env.BUILD_CONFIGURATION}} --no-build --output "${{github.workspace}}/package/" ${{env.SOLUTION_PATH}}
 
-    - uses: actions/upload-artifact@v2
+    - uses: actions/upload-artifact@v4
       with:
         name: Blockcore-${{env.VERSION}}-${{matrix.os}}-preview
         path: "${{github.workspace}}/package/"
-
-    - name: Release
-      if: matrix.os == 'ubuntu-latest'
-      uses: sondreb/action-release@main
-      with:
-        commit: 'master'
-        token: ${{ secrets.GITHUB_TOKEN }}
-        folder: "${{github.workspace}}/package/"
-        draft: true
-        prerelease: false
-        body: ''
-        name: "Blockcore ${{env.VERSION}}"
-        tag: ${{env.VERSION}}
