@@ -1,3 +1,14 @@
+## (2026-12-05)
+
+* Upgrade from .NET 10 to .NET 11
+* Migrate FASTER.Core to 2.6.5 - updated FasterCoindb.cs for breaking API changes (FasterKV generic parameters, IFunctions interface, BinaryObjectSerializer, Status API, checkpoint methods)
+* Fix xunit v3 compatibility - removed deprecated Xunit.Abstractions namespace from test projects
+* Fix cross-platform file paths - replaced hardcoded backslash with Path.Combine in FasterCoindb.cs
+* Remove dead code - removed unused libbitcoinconsensus native DLL imports (VerifyScriptConsensus methods, BitcoinConsensusError enum, DllImport declarations)
+* Fix Wallet.cs - removed unused Mono.Unix.Native import
+
+
+
 ##  (2023-05-15)
 
 * bump version ([3d8dc3a](https://github.com/block-core/blockcore/commit/3d8dc3a))

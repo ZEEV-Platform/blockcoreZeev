@@ -14,7 +14,6 @@ using Blockcore.Networks;
 using Blockcore.Utilities;
 using Blockcore.Utilities.JsonConverters;
 using Microsoft.Extensions.Caching.Memory;
-using Mono.Unix.Native;
 using Newtonsoft.Json;
 
 namespace Blockcore.Features.Wallet.Types
