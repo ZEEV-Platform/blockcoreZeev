@@ -217,35 +217,16 @@ dotnet run compare
 
 ### Building the Project
 
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd blockcore-zeev
-```
+For detailed build instructions and environment setup, please follow the official guide:
+[Guide to Building and Running a ZEEV Node](https://github.com/orgs/ZEEV-Platform/discussions/8)
 
-2. Build the solution:
-```bash
-cd src
-dotnet build Blockcore.sln
-```
-
-3. Run TPS tests:
-```bash
-cd TESTZEEVTPS
-dotnet run
-```
+Additional guides, tips, and community tutorials can be found in the [ZEEV Platform Discussions](https://github.com/orgs/ZEEV-Platform/discussions).
 
 ### Running a ZEEV Node
 
-```bash
-cd Node/Blockcore.Node
-dotnet run --chain=ZEEV
-```
+For complete step-by-step instructions on configuring, synchronizing, and running a ZEEV node, refer to the [ZEEV Node Startup Guide](https://github.com/orgs/ZEEV-Platform/discussions/8).
 
-For testnet:
-```bash
-dotnet run --chain=ZEEVTest
-```
+Additional configuration options, troubleshooting tips, and community support are available in the [ZEEV Platform Discussions](https://github.com/orgs/ZEEV-Platform/discussions).
 
 ## Performance Analysis
 
@@ -319,10 +300,6 @@ To add new performance tests:
 ### Production Build
 
 1. Build in release mode:
-```bash
-dotnet build -c Release
-```
-
 2. Configure production settings
 3. Deploy with monitoring and security measures
 
